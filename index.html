@@ -567,10 +567,17 @@ const hapt = (() => { const l = document.createElement('label'); l.setAttribute(
 const tick = () => {
   if (navigator.vibrate) navigator.vibrate(8); else { try { hapt.click(); } catch (e) {} }
   try {
-    if (!actx) return; const t = actx.currentTime, o = actx.createOscillator(), g = actx.createGain();
-    o.type = 'square'; o.frequency.setValueAtTime(2400, t); o.frequency.exponentialRampToValueAtTime(900, t + .025);
-    g.gain.setValueAtTime(.028, t); g.gain.exponentialRampToValueAtTime(.0001, t + .035);
-    o.connect(g).connect(actx.destination); o.start(t); o.stop(t + .04);
+    if (!actx) return; const t = actx.currentTime;
+    /* crisp picker-wheel tick: a 6 ms band-passed noise snap plus a tiny high woody body */
+    if (!actx._nb) { const n = actx.sampleRate * .012 | 0, buf = actx.createBuffer(1, n, actx.sampleRate), d = buf.getChannelData(0); for (let k = 0; k < n; k++) d[k] = (Math.random() * 2 - 1) * Math.pow(1 - k / n, 6); actx._nb = buf; }
+    const src = actx.createBufferSource(); src.buffer = actx._nb;
+    const bp = actx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 3800; bp.Q.value = 1.6;
+    const g1 = actx.createGain(); g1.gain.setValueAtTime(.3, t);
+    src.connect(bp).connect(g1).connect(actx.destination); src.start(t);
+    const o = actx.createOscillator(), g2 = actx.createGain(); o.type = 'sine';
+    o.frequency.setValueAtTime(1750, t); o.frequency.exponentialRampToValueAtTime(1150, t + .012);
+    g2.gain.setValueAtTime(.0001, t); g2.gain.exponentialRampToValueAtTime(.05, t + .001); g2.gain.exponentialRampToValueAtTime(.0001, t + .016);
+    o.connect(g2).connect(actx.destination); o.start(t); o.stop(t + .02);
   } catch (e) {}
 };
 const wake = () => { try { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch (e) {} };
