@@ -59,11 +59,11 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 .core .hint{font:18px var(--osd);letter-spacing:.1em;color:var(--glow);margin-top:18px;opacity:.85}
 
 /* folder stack: the front folder is the menu item in focus; scroll brings the next one forward */
-.core{top:15%;transform:translate(-50%,0) translateZ(30px)}
+.core{top:max(64px,calc(50% - 300px));transform:translate(-50%,0) translateZ(30px)}
 .core .frame{width:min(150px,36vw);padding:12px}
 .core h1{font-size:clamp(26px,3.6vw,44px);margin-top:20px}
 .core p{margin-top:6px}
-#stack{position:absolute;left:50%;top:max(64%,calc(50% + 150px));width:0;height:0;transform-style:preserve-3d}
+#stack{position:absolute;left:50%;top:calc(50% + 120px);width:0;height:0;transform-style:preserve-3d}
 .file{position:absolute;left:0;top:0;transform-style:preserve-3d;cursor:pointer;background:none;border:0;padding:0;text-align:left;
   transform:translate(-50%,-50%) translate3d(var(--fx,0),var(--fy,0),var(--fz,0)) rotateX(var(--rx,0deg));opacity:0;
   transition:transform .9s cubic-bezier(.2,.75,.15,1),opacity .7s,filter .7s}
@@ -73,10 +73,13 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 @keyframes bob{from{transform:translate3d(0,-8px,0) rotate(-1deg)}to{transform:translate3d(0,8px,0) rotate(1deg)}}
 .tile{position:relative;display:block;width:var(--w);border-radius:12px;background:var(--bevel),linear-gradient(160deg,rgba(40,41,45,.82),rgba(14,14,16,.82));border:1px solid rgba(255,255,255,.1);backdrop-filter:blur(6px);border-radius:16px;
   box-shadow:var(--bevel-in),0 20px 50px -20px #000;transition:transform .4s cubic-bezier(.2,.7,.2,1),box-shadow .4s,border-color .4s,width .9s cubic-bezier(.2,.75,.15,1);padding:18px 18px 14px}
-.file.on .tile{background:var(--bevel),linear-gradient(160deg,rgba(40,41,45,.97),rgba(16,16,18,.97));border-color:rgba(255,255,255,.28);box-shadow:var(--bevel-in),0 40px 80px -30px #000,0 0 40px -14px rgba(255,255,255,.35)}
+.file.on .tile{background:var(--bevel),linear-gradient(160deg,#28292d,#101012);border-color:rgba(255,255,255,.28);box-shadow:var(--bevel-in),0 40px 80px -30px #000,0 0 40px -14px rgba(255,255,255,.35)}
 .file.on:hover .tile,.file.on:focus-visible .tile{transform:scale(1.04);border-color:var(--glow);box-shadow:var(--bevel-in),0 40px 80px -30px #000,0 0 50px -10px rgba(255,255,255,.45)}
+.file:not(.on) .tile{border-color:rgba(255,255,255,.2);box-shadow:var(--bevel-in),0 -1px 0 rgba(255,255,255,.08),0 24px 40px -20px #000}
 .file:not(.on):hover .tile{border-color:var(--glow)}
-.ico{display:block;width:54px;height:40px;position:relative;margin-bottom:12px}
+.ico{display:block;width:54px;height:40px;position:relative;margin-bottom:12px;transition:filter .5s}
+.file.on .ico{filter:drop-shadow(0 0 8px rgba(255,255,255,.7)) drop-shadow(0 0 22px rgba(229,72,77,.6))}
+.file.on .ico:after{background:linear-gradient(180deg,#fff,color-mix(in srgb,var(--c) 75%,#fff))}
 .ico:before{content:"";position:absolute;left:0;top:0;width:22px;height:8px;border-radius:4px 4px 0 0;background:linear-gradient(180deg,var(--c),color-mix(in srgb,var(--c) 60%,#000))}
 .ico:after{content:"";position:absolute;left:0;top:6px;right:0;bottom:0;border-radius:3px 8px 8px 8px;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 92%,#fff),color-mix(in srgb,var(--c) 55%,#000));box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -2px 3px rgba(0,0,0,.3),0 6px 12px -6px #000}
 .name{display:block;font:800 17px var(--title);letter-spacing:.01em;transition:font-size .9s}
@@ -149,7 +152,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 #stars{transition:transform .6s cubic-bezier(.2,.7,.2,1)}
 #stars.warp i{transform:scaleY(14) !important;opacity:.7;transition:transform .15s}
 #stars i{transition:transform .6s}
-.vf{position:absolute;left:50%;top:max(64%,calc(50% + 150px));width:min(440px,84vw);height:240px;transform:translate(-50%,-50%) translateZ(40px);pointer-events:none;transition:transform .5s cubic-bezier(.2,.75,.15,1),opacity .5s;opacity:.7}
+.vf{position:absolute;left:50%;top:calc(50% + 120px);width:min(440px,84vw);height:240px;transform:translate(-50%,-50%) translateZ(40px);pointer-events:none;transition:transform .5s cubic-bezier(.2,.75,.15,1),opacity .5s;opacity:.7}
 .vf i{position:absolute;width:22px;height:22px;border:2px solid rgba(255,255,255,.55);border-radius:4px;opacity:.8}
 .vf i:nth-child(1){left:0;top:0;border-right:0;border-bottom:0}.vf i:nth-child(2){right:0;top:0;border-left:0;border-bottom:0}
 .vf i:nth-child(3){left:0;bottom:0;border-right:0;border-top:0}.vf i:nth-child(4){right:0;bottom:0;border-left:0;border-top:0}
@@ -242,7 +245,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 @media(max-width:700px){
   .top .btn{min-height:36px;font-size:13px;padding:0 11px}.top .r{gap:8px}.top{padding:12px}
   .cta{height:38px;font-size:13px;padding:0 4px 0 12px;gap:8px}.cta .arw{width:28px;height:28px}
-  :root{--gt:max(66px,min(calc(50svh - 227px),calc(100svh - 528px)))}
+  :root{--gt:max(62px,min(calc(50svh - 248px),calc(100svh - 566px)))}
   .cue{bottom:max(6px,env(safe-area-inset-bottom));font-size:15px;line-height:1.25}
   .cue i{display:inline-block;margin-left:.4em}
   .cue span,.cue em{display:inline}
@@ -511,9 +514,9 @@ const layout = () => {
     el.tabIndex = d === 0 ? 0 : -1;
     if (d < 0) { st.setProperty('--fx', '0px'); st.setProperty('--fy', (small ? 160 : 220) + 'px'); st.setProperty('--fz', '520px'); st.setProperty('--fo', 0); st.setProperty('--rx', '-12deg'); }
     else {
-      const side = small ? 0 : (d % 2 ? 1 : -1) * 150 * Math.min(d, 1) + (d > 1 ? (d % 2 ? 70 : -70) : 0);
-      st.setProperty('--fx', (d ? side : 0) + 'px'); st.setProperty('--fy', (-d * (small ? 62 : 78)) + 'px'); st.setProperty('--fz', (-d * 300) + 'px');
-      st.setProperty('--fo', d > 3 ? 0 : (1 - d * .2).toFixed(2)); st.setProperty('--rx', '0deg');
+      const side = 0;
+      st.setProperty('--fx', (d ? side : 0) + 'px'); st.setProperty('--fy', ([0, 74, 140, 200][Math.min(d, 3)] * (small ? 1 : 1.25)) + 'px'); st.setProperty('--fz', (-d * 190) + 'px');
+      st.setProperty('--fo', d > 3 ? 0 : (1 - d * .22).toFixed(2)); st.setProperty('--rx', '0deg');
     }
     st.setProperty('--w', (d === 0 ? wFront : wBack) + 'px'); st.zIndex = 10 - Math.abs(d);
   });
