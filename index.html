@@ -370,7 +370,7 @@ const SITE = {
   headline: "Post-production",
   intro: "YouTube \u00b7 Film \u00b7 Brands",
   docsTitle: "Longform documentaries",
-  docsClient: "Edited for Uncharted Mysteries",
+  docsClient: "Editor on Uncharted Mysteries",
   numbers: [
     { big: "1.37M", sub: "views, most-watched edit" },
     { big: "1.01M", sub: "views on a 4 hr 23 min film" },
@@ -402,7 +402,7 @@ const SITE = {
     ["PRODUCTION", "Shoots, local and on location", false],
     ["PRE", "Planning the visuals", false]
   ],
-  aboutText: "I'm Raghav. I grew up in Dehradun, learned to shoot in Mumbai and learned the craft of post-production in Montreal, and today I cut longform documentaries for Uncharted Mysteries. Away from the timeline you'll find me watching films, travelling, playing music, singing or cooking. To me it's all the same instinct: rhythm, timing and knowing exactly when something is ready. That's what I bring to every edit at MD Media.",
+  aboutText: "I'm Raghav. I grew up in Dehradun, learned to shoot in Mumbai and learned the craft of post-production in Montreal, and today I work as an editor on Uncharted Mysteries' longform documentaries. Away from the timeline you'll find me watching films, travelling, playing music, singing or cooking. To me it's all the same instinct: rhythm, timing and knowing exactly when something is ready. That's what I bring to every edit at MD Media.",
   aboutSign: "RAGHAV MEHTA \u00b7 FOUNDER",
   enquiry: [
     { service: "Editing (post-production)", tag: "Editing", types: ["Edit a video", "Ongoing channel editing (monthly)", "Re-edit or polish an existing cut", "Colour grading", "Other editing"] },
@@ -512,7 +512,7 @@ addEventListener('popstate', () => { const k = location.hash.slice(1); if (k && 
 /* ===== folder stack: only the main folders float; the one in front is in focus ===== */
 const photo = 'raghav.jpg';
 const files = [
-  { open: 'docs', name: 'Longform documentaries', sub: 'Uncharted Mysteries', c: '#eef0f2', peek: SITE.videos.slice(0, 3).map(v => ytImg(v.id)) },
+  { open: 'docs', name: 'Longform documentaries', sub: 'Editor on Uncharted Mysteries', c: '#eef0f2', peek: SITE.videos.slice(0, 3).map(v => ytImg(v.id)) },
   { open: 'other', name: 'Other projects', sub: 'brand \u00b7 event \u00b7 short doc', c: '#b9bdc2', peek: drv.slice(0, 3).map(v => drImg(v.id)) },
   { open: 'grade', name: 'Colour grading', sub: 'before / after', c: '#8d9197', peek: SITE.grading.filter(g => g.poster).slice(0, 1).map(g => g.poster) },
   { open: 'about', name: 'Founder', sub: 'founder.jpg', c: '#686c72', peek: [photo], tall: true },
