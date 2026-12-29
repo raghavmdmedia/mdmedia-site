@@ -109,9 +109,9 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 .rail .mk:before{content:"";position:absolute;left:0;top:-.5px;width:7px;height:1px;background:rgba(255,255,255,.3)}
 .rail button{cursor:pointer;color:var(--muted);font:17px var(--osd);letter-spacing:.06em;transition:color .3s,opacity .4s}
 .rail button i{position:absolute;right:0;top:-1px;width:16px;height:2px;border-radius:2px;background:currentColor;transition:width .4s,background .3s}
-.rail button span{position:absolute;right:30px;top:-10px;white-space:nowrap;line-height:20px;transition:opacity .3s}
-.rail button.on{color:var(--ink)}.rail button.on i{width:34px;height:4px;top:-2px;background:var(--accent);box-shadow:none}
-.rail button.on span{color:#fff}
+.rail button span{display:none;position:absolute;right:30px;top:-10px;white-space:nowrap;line-height:20px;transition:opacity .3s}
+.rail button.on{color:var(--ink)}.rail button.on i{width:46px;height:4px;top:-2px;background:var(--accent);box-shadow:none}
+
 .rail .notch{display:block!important;position:absolute;top:50%;right:calc(var(--in) - 2px);width:0;height:0;margin-top:-6px;border:6px solid transparent;border-right:8px solid var(--accent);border-left:0;display:none}
 .rail .grip{position:absolute;right:calc(var(--in) - 30px);top:50%;transform:translateY(-50%);font:12px var(--osd);color:var(--muted);letter-spacing:.1em;writing-mode:vertical-rl;opacity:.6;pointer-events:none}
 .cue{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:15;font:18px var(--osd);letter-spacing:.12em;color:var(--muted);text-align:center;pointer-events:none}
@@ -556,16 +556,27 @@ const tick = () => {
   if (navigator.vibrate) navigator.vibrate(8); else { try { hapt.click(); } catch (e) {} }
   try {
     if (!actx) return; const t = actx.currentTime;
-    /* crisp picker-wheel tick: a 6 ms band-passed noise snap plus a tiny high woody body */
-    if (!actx._nb) { const n = actx.sampleRate * .012 | 0, buf = actx.createBuffer(1, n, actx.sampleRate), d = buf.getChannelData(0); for (let k = 0; k < n; k++) d[k] = (Math.random() * 2 - 1) * Math.pow(1 - k / n, 6); actx._nb = buf; }
+    /* premium detent: a soft rounded tock with a whisper of click on top and a short airy tail */
+    if (!actx._nb) { const n = actx.sampleRate * .006 | 0, buf = actx.createBuffer(1, n, actx.sampleRate), d = buf.getChannelData(0); for (let k = 0; k < n; k++) d[k] = (Math.random() * 2 - 1) * Math.pow(1 - k / n, 4); actx._nb = buf; }
+    if (!actx._bus) {
+      const lp = actx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 5200; lp.Q.value = .5;
+      const dl = actx.createDelay(.1); dl.delayTime.value = .018; const fb = actx.createGain(); fb.gain.value = .18;
+      lp.connect(actx.destination); lp.connect(dl); dl.connect(fb); fb.connect(lp);
+      actx._bus = lp;
+    }
+    const bus = actx._bus;
     const src = actx.createBufferSource(); src.buffer = actx._nb;
-    const bp = actx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 3800; bp.Q.value = 1.6;
-    const g1 = actx.createGain(); g1.gain.setValueAtTime(.3, t);
-    src.connect(bp).connect(g1).connect(actx.destination); src.start(t);
+    const hp = actx.createBiquadFilter(); hp.type = 'bandpass'; hp.frequency.value = 2600; hp.Q.value = .9;
+    const g1 = actx.createGain(); g1.gain.value = .07;
+    src.connect(hp).connect(g1).connect(bus); src.start(t);
     const o = actx.createOscillator(), g2 = actx.createGain(); o.type = 'sine';
-    o.frequency.setValueAtTime(1750, t); o.frequency.exponentialRampToValueAtTime(1150, t + .012);
-    g2.gain.setValueAtTime(.0001, t); g2.gain.exponentialRampToValueAtTime(.05, t + .001); g2.gain.exponentialRampToValueAtTime(.0001, t + .016);
-    o.connect(g2).connect(actx.destination); o.start(t); o.stop(t + .02);
+    o.frequency.setValueAtTime(980, t); o.frequency.exponentialRampToValueAtTime(620, t + .03);
+    g2.gain.setValueAtTime(.0001, t); g2.gain.exponentialRampToValueAtTime(.09, t + .002); g2.gain.exponentialRampToValueAtTime(.0001, t + .045);
+    o.connect(g2).connect(bus); o.start(t); o.stop(t + .06);
+    const o2 = actx.createOscillator(), g3 = actx.createGain(); o2.type = 'triangle';
+    o2.frequency.setValueAtTime(1960, t);
+    g3.gain.setValueAtTime(.0001, t); g3.gain.exponentialRampToValueAtTime(.018, t + .001); g3.gain.exponentialRampToValueAtTime(.0001, t + .02);
+    o2.connect(g3).connect(bus); o2.start(t); o2.stop(t + .03);
   } catch (e) {}
 };
 const wake = () => { try { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch (e) {} };
