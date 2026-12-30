@@ -606,8 +606,16 @@ const minorTick = () => {
 };
 let markIdx = 0;
 const marks = p => { const m = Math.floor(p * 4 + .5); if (m !== markIdx) { markIdx = m; minorTick(); } };
-const wake = () => { try { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch (e) {} };
-['pointerdown', 'touchstart', 'keydown', 'wheel'].forEach(ev => addEventListener(ev, wake, { passive: true }));
+/* browsers only allow sound after a real gesture (tap end, click, key). Unlock on those, and prime iOS with a silent buffer. */
+const wake = () => {
+  try {
+    if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state !== 'running') actx.resume();
+    if (!actx._primed) { const b = actx.createBuffer(1, 1, 22050), src = actx.createBufferSource(); src.buffer = b; src.connect(actx.destination); src.start(0); actx._primed = true; }
+  } catch (e) {}
+};
+['touchend', 'pointerup', 'mousedown', 'click', 'keydown', 'pointerdown', 'touchstart', 'wheel'].forEach(ev => addEventListener(ev, wake, { passive: true, capture: true }));
+window.mdAudio = () => actx ? actx.state : 'none';
 const go = i => {
   i = Math.max(0, Math.min(files.length - 1, i)); if (i === active) { layout(); return; } active = i; layout(); tick(); depth();
   if (still) return;
