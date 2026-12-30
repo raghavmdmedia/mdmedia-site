@@ -675,7 +675,7 @@ addEventListener('wheel', e => {
 }, { passive: false });
 /* the dial: drag it like a real wheel */
 (() => {
-  const rail = $('rail'), dd = dragger(() => 40);
+  const rail = $('rail'), dd = dragger(() => 40, true);
   rail.addEventListener('pointerdown', e => { if (cur) return; dd.start(e.clientY); rail.setPointerCapture(e.pointerId); rail.classList.add('drag'); });
   rail.addEventListener('pointermove', e => dd.move(e.clientY));
   const end = () => { dd.end(); rail.classList.remove('drag'); };
