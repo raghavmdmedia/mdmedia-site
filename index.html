@@ -110,7 +110,8 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 .rail button{cursor:pointer;color:var(--muted);font:17px var(--osd);letter-spacing:.06em;transition:color .3s,opacity .4s}
 .rail button i{position:absolute;right:0;top:-1px;width:16px;height:2px;border-radius:2px;background:currentColor;transition:width .4s,background .3s}
 .rail button span{display:none;position:absolute;right:30px;top:-10px;white-space:nowrap;line-height:20px;transition:opacity .3s}
-.rail button.on{color:var(--ink)}.rail button.on i{width:46px;height:4px;top:-2px;background:var(--accent);box-shadow:none}
+.rail button.on{color:var(--ink)}.rail button i{transition:width .45s cubic-bezier(.2,.75,.15,1),height .45s cubic-bezier(.2,.75,.15,1),top .45s cubic-bezier(.2,.75,.15,1),background .3s,box-shadow .3s}
+.rail button.on i{width:72px;height:12px;top:-6px;border-radius:4px;background:var(--accent);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.22),inset 0 -3px 0 rgba(0,0,0,.35),0 4px 0 #5a1616,0 8px 14px -4px rgba(0,0,0,.8)}
 
 .rail .notch{display:block!important;position:absolute;top:50%;right:calc(var(--in) - 2px);width:0;height:0;margin-top:-6px;border:6px solid transparent;border-right:8px solid var(--accent);border-left:0;display:none}
 .rail .grip{position:absolute;right:calc(var(--in) - 30px);top:50%;transform:translateY(-50%);font:12px var(--osd);color:var(--muted);letter-spacing:.1em;writing-mode:vertical-rl;opacity:.6;pointer-events:none}
@@ -274,7 +275,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
   #stack{top:calc(var(--gt) + 350px)}
   .vf{top:calc(var(--gt) + 350px);height:222px;width:296px}
   .rail{width:78px;height:420px;margin-top:-210px;--R:170px;--in:30px}
-  .rail button span{display:none}.rail button i{width:14px}.rail button.on i{width:28px}
+  .rail button span{display:none}.rail button i{width:14px}.rail button.on i{width:30px;height:8px;top:-4px}
   .rail .grip{display:none}
   .peek{transform:scale(.8);transform-origin:0 100%}
   .nums,.two,.founder{grid-template-columns:1fr}
