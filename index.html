@@ -172,6 +172,9 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 .vf i:nth-child(3){left:0;bottom:0;border-right:0;border-top:0}.vf i:nth-child(4){right:0;bottom:0;border-left:0;border-top:0}
 .vf.rack{transform:translate(-50%,-50%) translateZ(40px) scale(1.18);opacity:.25}
 .file.blur .tile{}
+#space{-webkit-user-select:none;user-select:none}#space img{-webkit-user-drag:none}
+.scrub .file{transition:none!important}.scrub .rail .ring{transition:none!important}
+.scrubw .file{transition:transform .22s cubic-bezier(.25,.8,.3,1),opacity .22s!important}.scrubw .rail .ring{transition:transform .22s cubic-bezier(.25,.8,.3,1)!important}
 .rec{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--accent);margin-right:8px;vertical-align:1px;animation:blink 1.4s steps(1) infinite}
 @keyframes blink{50%{opacity:0}}
 
@@ -529,26 +532,30 @@ $('rail').innerHTML = '<div class="ring" id="ring">' + Array.from({ length: 41 }
   files.map((f, i) => `<button data-go="${i}" aria-label="${esc(f.name)}" style="--a:${-i * DSTEP}deg"><span>${esc(f.name.toUpperCase())}</span><i></i></button>`).join('') + '</div>';
 const fileEls = [...document.querySelectorAll('#stack .file')], railEls = [...document.querySelectorAll('#rail button')];
 let active = 0;
-const layout = () => {
-  const wFront = small ? 270 : 360, wBack = small ? 220 : 250;
+/* continuous placement: p is a fractional folder position, so the stack can follow a finger or trackpad exactly */
+const lerpT = (arr, d) => { const i = Math.min(Math.floor(d), arr.length - 2), f = Math.min(d - i, 1); return arr[i] + (arr[i + 1] - arr[i]) * f; };
+const placeAt = p => {
+  const wFront = small ? 270 : 360, wBack = small ? 220 : 250, ratio = wBack / wFront, k = small ? 1 : 1.25;
   fileEls.forEach((el, i) => {
-    const d = i - active, st = el.style;
-    el.classList.toggle('on', d === 0); el.classList.toggle('gone', d < 0 || d > 3);
-    el.tabIndex = d === 0 ? 0 : -1;
-    if (d < 0) { st.setProperty('--fx', '0px'); st.setProperty('--fy', -(small ? 230 : 300) + 'px'); st.setProperty('--fz', '260px'); st.setProperty('--fo', 0); st.setProperty('--rx', '-12deg'); }
-    else {
-      const side = 0;
-      st.setProperty('--fx', (d ? side : 0) + 'px'); st.setProperty('--fy', ([0, 74, 140, 200][Math.min(d, 3)] * (small ? 1 : 1.25)) + 'px'); st.setProperty('--fz', (-d * 190) + 'px');
-      st.setProperty('--fo', d > 3 ? 0 : (1 - d * .22).toFixed(2)); st.setProperty('--rx', '0deg');
-    }
-    st.setProperty('--w', wFront + 'px'); st.setProperty('--sc', d === 0 ? 1 : (wBack / wFront).toFixed(3)); st.zIndex = 10 - Math.abs(d);
+    const d = i - p, st = el.style; let fy, fz, fo, rx, sc;
+    if (d < 0) { const u = Math.min(-d, 1); fy = -(small ? 230 : 300) * u; fz = 260 * u; fo = 1 - u; rx = -12 * u; sc = 1; }
+    else { fy = lerpT([0, 74, 140, 200, 250], Math.min(d, 4)) * k; fz = -190 * d; fo = d <= 3 ? 1 - d * .22 : Math.max(0, .34 * (4 - d)); rx = 0; sc = 1 - (1 - ratio) * Math.min(d, 1); }
+    st.setProperty('--fx', '0px'); st.setProperty('--fy', fy.toFixed(1) + 'px'); st.setProperty('--fz', fz.toFixed(1) + 'px');
+    st.setProperty('--fo', fo.toFixed(3)); st.setProperty('--rx', rx.toFixed(2) + 'deg');
+    st.setProperty('--w', wFront + 'px'); st.setProperty('--sc', sc.toFixed(4)); st.zIndex = 100 - Math.round(Math.abs(d) * 10);
+    el.classList.toggle('gone', d < -.5 || d > 3.5);
   });
+  $('ring').style.transform = `rotate(${(p * DSTEP).toFixed(2)}deg)`;
+};
+const setOn = () => {
+  fileEls.forEach((el, i) => { el.classList.toggle('on', i === active); el.tabIndex = i === active ? 0 : -1; });
   railEls.forEach((b, i) => { b.classList.toggle('on', i === active); b.style.opacity = Math.max(0, 1 - Math.abs(i - active) * .28).toFixed(2); });
-  setDial(0);
   $('cue-n').textContent = '0' + (active + 1) + ' / 0' + files.length;
   $('cue-t').textContent = active === files.length - 1 ? 'CLICK TO OPEN' : (small ? 'SWIPE' : 'SCROLL');
   document.querySelector('.cue i').style.visibility = active === files.length - 1 ? 'hidden' : '';
 };
+let pos = 0;
+const layout = () => { pos = active; placeAt(active); setOn(); };
 /* feedback on each step: haptic tick where the browser allows it, and a very soft click */
 let actx = null;
 const hapt = (() => { const l = document.createElement('label'); l.setAttribute('aria-hidden', 'true'); l.style.cssText = 'position:fixed;left:-99px;top:0;width:1px;height:1px;overflow:hidden;opacity:0';
@@ -583,7 +590,7 @@ const tick = () => {
 const wake = () => { try { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch (e) {} };
 ['pointerdown', 'touchstart', 'keydown', 'wheel'].forEach(ev => addEventListener(ev, wake, { passive: true }));
 const go = i => {
-  i = Math.max(0, Math.min(files.length - 1, i)); if (i === active) return; active = i; layout(); tick(); depth();
+  i = Math.max(0, Math.min(files.length - 1, i)); if (i === active) { layout(); return; } active = i; layout(); tick(); depth();
   if (still) return;
   const st = $('stars'), vf = $('vf'), fe = fileEls[active];
   st.classList.add('warp'); vf.classList.add('rack'); fe.classList.add('blur');
@@ -594,61 +601,80 @@ layout();
 /* scroll, swipe and arrow keys move through the folders */
 let lock = 0;
 const step = dir => { const now = Date.now(); if (cur || now < lock) return; lock = now + 650; go(active + dir); };
-/* wheel / trackpad: continuous. Scroll distance turns the dial and nudges the stack live;
-   every WSTEP of travel moves one folder, as long as you keep scrolling. Works anywhere but the header. */
-let wAcc = 0, wIdle = 0, wLast = 0;
-const WSTEP = 110;
-const wFeel = () => {
-  const lim = (wAcc > 0 && active === files.length - 1) || (wAcc < 0 && active === 0) ? .25 : 1;
-  const f = Math.max(-1, Math.min(1, wAcc / WSTEP)) * lim;
-  stackEl.style.transition = 'translate .18s ease-out'; stackEl.style.translate = '0 ' + (-f * 26).toFixed(1) + 'px';
-  setDial(f * DSTEP);
+/* app-like scrubbing: finger, trackpad, mouse drag and the dial all move one continuous position,
+   which follows the input exactly, carries momentum on release and settles on the nearest folder */
+const stackEl = $('stack');
+function setDial(x) { $('ring').style.transform = `rotate(${(active * DSTEP + (x || 0)).toFixed(2)}deg)`; }
+const NMAX = () => files.length - 1;
+const rubber = x => .4 * (1 - 1 / (1 + x * 1.6));
+let raw = 0;
+const scrubTo = (r, mode) => {
+  raw = r; const n = NMAX();
+  const p = r < 0 ? -rubber(-r) : r > n ? n + rubber(r - n) : r;
+  document.body.classList.toggle('scrub', mode === 'direct'); document.body.classList.toggle('scrubw', mode === 'wheel');
+  pos = p; placeAt(p);
+  const k = Math.max(0, Math.min(n, Math.round(p)));
+  if (k !== active) { active = k; setOn(); tick(); depth(); }
 };
+const settle = target => {
+  document.body.classList.remove('scrub', 'scrubw');
+  const k = Math.max(0, Math.min(NMAX(), Math.round(target)));
+  if (k !== active) { active = k; tick(); depth(); }
+  layout();
+};
+const inUi = t => t.closest('.top,.rail,.win,#player,a,input,select,textarea,.veil');
+/* drag tracker shared by touch, mouse drag and the dial */
+const dragger = pxPerFolder => {
+  let y0 = null, r0 = 0, samples = [], moved = false;
+  return {
+    start(y) { y0 = y; r0 = pos; raw = pos; samples = [[performance.now(), y]]; moved = false; },
+    move(y) {
+      if (y0 === null) return false;
+      if (!moved && Math.abs(y - y0) < 6) return false;
+      moved = true; noTap = Date.now() + 400;
+      const t = performance.now(); samples.push([t, y]); while (samples.length > 2 && t - samples[0][0] > 90) samples.shift();
+      scrubTo(r0 - (y - y0) / pxPerFolder(), 'direct'); return true;
+    },
+    end() {
+      if (y0 === null) return; y0 = null; if (!moved) return;
+      const a = samples[0], b = samples[samples.length - 1], dt = Math.max(16, b[0] - a[0]);
+      const v = -(b[1] - a[1]) / dt / pxPerFolder();            /* folders per ms */
+      settle(raw + Math.max(-1.6, Math.min(1.6, v * 260)));
+    },
+    get active() { return y0 !== null; }
+  };
+};
+/* touch, anywhere but the header */
+const tDrag = dragger(() => small ? 150 : 190);
+addEventListener('touchstart', e => { if (cur || inUi(e.target) || e.touches.length > 1) return; tDrag.start(e.touches[0].clientY); }, { passive: true });
+addEventListener('touchmove', e => { if (!tDrag.active) return; if (tDrag.move(e.touches[0].clientY)) e.preventDefault(); }, { passive: false });
+addEventListener('touchend', () => tDrag.end(), { passive: true });
+addEventListener('touchcancel', () => tDrag.end(), { passive: true });
+/* mouse drag on laptops/desktops */
+const mDrag = dragger(() => 220);
+addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse' || e.button !== 0 || cur || inUi(e.target)) return; mDrag.start(e.clientY); });
+addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && mDrag.active) mDrag.move(e.clientY); });
+addEventListener('pointerup', e => { if (e.pointerType === 'mouse') mDrag.end(); });
+/* wheel and trackpad: follows the scroll exactly, trackpad inertia included, then settles */
+let wIdle = 0, wDir = 0;
 addEventListener('wheel', e => {
   if (cur) return;
   if (e.target.closest && e.target.closest('.top')) return;
   e.preventDefault();
   let dy = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? innerHeight : 1);
   if (Math.abs(dy) < Math.abs(e.deltaX)) dy = e.deltaX;
-  wAcc += Math.max(-WSTEP, Math.min(WSTEP, dy));
-  const now = performance.now();
-  if (Math.abs(wAcc) >= WSTEP && now - wLast > 240) {
-    const dir = wAcc > 0 ? 1 : -1;
-    if ((dir > 0 && active < files.length - 1) || (dir < 0 && active > 0)) { wLast = now; wAcc -= dir * WSTEP; lock = 0; go(active + dir); }
-    else wAcc = dir * WSTEP;
-  }
-  wFeel();
-  clearTimeout(wIdle); wIdle = setTimeout(() => { wAcc = 0; stackEl.style.transition = ''; stackEl.style.translate = ''; setDial(0); }, 140);
+  if (!document.body.classList.contains('scrubw')) raw = pos;
+  dy = Math.max(-140, Math.min(140, dy)); if (dy) wDir = Math.sign(dy);
+  scrubTo(raw + dy / 230, 'wheel');
+  clearTimeout(wIdle); wIdle = setTimeout(() => settle(raw + wDir * .3), 130);
 }, { passive: false });
-let ty0 = null, tDone = false;
-const stackEl = $('stack');
-const inUi = t => t.closest('.top,.rail,.win,#player,a,input,select,textarea');
-addEventListener('touchstart', e => { if (cur || inUi(e.target)) { ty0 = null; return; } ty0 = e.touches[0].clientY; tDone = false; stackEl.style.transition = 'none'; }, { passive: true });
-addEventListener('touchmove', e => {
-  if (ty0 === null) return; e.preventDefault();
-  const dy = e.touches[0].clientY - ty0;
-  if (Math.abs(dy) > 12) noTap = Date.now() + 450;
-  if (!tDone) stackEl.style.translate = '0 ' + (Math.sign(dy) * Math.min(Math.abs(dy) * .45, 40)).toFixed(1) + 'px';
-  if (!tDone && Math.abs(dy) > 44) { tDone = true; stackEl.style.transition = ''; stackEl.style.translate = ''; lock = 0; step(dy < 0 ? 1 : -1); }
-}, { passive: false });
-addEventListener('touchend', () => { if (ty0 === null) return; ty0 = null; stackEl.style.transition = ''; stackEl.style.translate = ''; }, { passive: true });
-/* dial: drag up or down on it to turn through the folders */
-function setDial(extra) { $('ring').style.transform = `rotate(${active * DSTEP + extra}deg)`; }
+/* the dial: drag it like a real wheel */
 (() => {
-  const rail = $('rail'); let py = null, acc = 0, moved = false;
-  const PX = 38;
-  rail.addEventListener('pointerdown', e => { if (cur) return; py = e.clientY; acc = 0; moved = false; rail.setPointerCapture(e.pointerId); rail.classList.add('drag'); });
-  rail.addEventListener('pointermove', e => {
-    if (py === null) return;
-    const dy = e.clientY - py; py = e.clientY; acc += dy; if (Math.abs(acc) > 4) moved = true;
-    while (acc <= -PX && active < files.length - 1) { acc += PX; go(active + 1); }
-    while (acc >= PX && active > 0) { acc -= PX; go(active - 1); }
-    const lim = (acc < 0 && active === files.length - 1) || (acc > 0 && active === 0) ? .25 : 1;
-    setDial(-acc / PX * DSTEP * lim);
-  });
-  const end = () => { if (py === null) return; py = null; rail.classList.remove('drag'); setDial(0); if (moved) noTap = Date.now() + 300; };
+  const rail = $('rail'), dd = dragger(() => 40);
+  rail.addEventListener('pointerdown', e => { if (cur) return; dd.start(e.clientY); rail.setPointerCapture(e.pointerId); rail.classList.add('drag'); });
+  rail.addEventListener('pointermove', e => dd.move(e.clientY));
+  const end = () => { dd.end(); rail.classList.remove('drag'); };
   rail.addEventListener('pointerup', end); rail.addEventListener('pointercancel', end);
-  rail.addEventListener('click', e => { if (moved) { e.stopPropagation(); e.preventDefault(); } }, true);
 })();
 addEventListener('keydown', e => {
   if (cur) return;
