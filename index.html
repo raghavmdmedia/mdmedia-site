@@ -624,49 +624,54 @@ const settle = target => {
 };
 const inUi = t => t.closest('.top,.rail,.win,#player,a,input,select,textarea,.veil');
 /* drag tracker shared by touch, mouse drag and the dial */
-const dragger = pxPerFolder => {
-  let y0 = null, r0 = 0, samples = [], moved = false;
+const dragger = (pxPerFolder, cap) => {
+  let y0 = null, r0 = 0, o0 = 0, samples = [], moved = false;
+  const lim = r => cap ? (r > o0 + 1 ? o0 + 1 + rubber(r - o0 - 1) : r < o0 - 1 ? o0 - 1 - rubber(o0 - 1 - r) : r) : r;
   return {
-    start(y) { y0 = y; r0 = pos; raw = pos; samples = [[performance.now(), y]]; moved = false; },
+    start(y) { y0 = y; r0 = pos; o0 = active; raw = pos; samples = [[performance.now(), y]]; moved = false; },
     move(y) {
       if (y0 === null) return false;
       if (!moved && Math.abs(y - y0) < 6) return false;
       moved = true; noTap = Date.now() + 400;
       const t = performance.now(); samples.push([t, y]); while (samples.length > 2 && t - samples[0][0] > 90) samples.shift();
-      scrubTo(r0 - (y - y0) / pxPerFolder(), 'direct'); return true;
+      scrubTo(lim(r0 - (y - y0) / pxPerFolder()), 'direct'); return true;
     },
     end() {
       if (y0 === null) return; y0 = null; if (!moved) return;
       const a = samples[0], b = samples[samples.length - 1], dt = Math.max(16, b[0] - a[0]);
       const v = -(b[1] - a[1]) / dt / pxPerFolder();            /* folders per ms */
-      settle(raw + Math.max(-1.6, Math.min(1.6, v * 260)));
+      let t = raw + Math.max(-1.6, Math.min(1.6, v * 260)); if (cap) t = Math.max(o0 - 1, Math.min(o0 + 1, t)); settle(t);
     },
     get active() { return y0 !== null; }
   };
 };
 /* touch, anywhere but the header */
-const tDrag = dragger(() => small ? 150 : 190);
+const tDrag = dragger(() => small ? 150 : 190, true);
 addEventListener('touchstart', e => { if (cur || inUi(e.target) || e.touches.length > 1) return; tDrag.start(e.touches[0].clientY); }, { passive: true });
 addEventListener('touchmove', e => { if (!tDrag.active) return; if (tDrag.move(e.touches[0].clientY)) e.preventDefault(); }, { passive: false });
 addEventListener('touchend', () => tDrag.end(), { passive: true });
 addEventListener('touchcancel', () => tDrag.end(), { passive: true });
 /* mouse drag on laptops/desktops */
-const mDrag = dragger(() => 220);
+const mDrag = dragger(() => 220, true);
 addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse' || e.button !== 0 || cur || inUi(e.target)) return; mDrag.start(e.clientY); });
 addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && mDrag.active) mDrag.move(e.clientY); });
 addEventListener('pointerup', e => { if (e.pointerType === 'mouse') mDrag.end(); });
 /* wheel and trackpad: follows the scroll exactly, trackpad inertia included, then settles */
-let wIdle = 0, wDir = 0;
+let wIdle = 0, wDir = 0, wOrigin = null, wRaw = 0;
 addEventListener('wheel', e => {
   if (cur) return;
   if (e.target.closest && e.target.closest('.top')) return;
   e.preventDefault();
   let dy = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? innerHeight : 1);
   if (Math.abs(dy) < Math.abs(e.deltaX)) dy = e.deltaX;
-  if (!document.body.classList.contains('scrubw')) raw = pos;
+  /* one gesture (including trackpad glide) moves one folder at most */
+  if (wOrigin === null) { wOrigin = active; wRaw = pos; }
   dy = Math.max(-140, Math.min(140, dy)); if (dy) wDir = Math.sign(dy);
-  scrubTo(raw + dy / 230, 'wheel');
-  clearTimeout(wIdle); wIdle = setTimeout(() => settle(raw + wDir * .3), 130);
+  wRaw += dy / 230;
+  const o = wOrigin, r = wRaw > o + 1 ? o + 1 + rubber(wRaw - o - 1) * .5 : wRaw < o - 1 ? o - 1 - rubber(o - 1 - wRaw) * .5 : wRaw;
+  scrubTo(r, 'wheel');
+  clearTimeout(wIdle);
+  wIdle = setTimeout(() => { settle(Math.max(o - 1, Math.min(o + 1, raw + wDir * .3))); wOrigin = null; }, 160);
 }, { passive: false });
 /* the dial: drag it like a real wheel */
 (() => {
