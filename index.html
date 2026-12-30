@@ -555,13 +555,13 @@ const setOn = () => {
   document.querySelector('.cue i').style.visibility = active === files.length - 1 ? 'hidden' : '';
 };
 let pos = 0;
-const layout = () => { pos = active; placeAt(active); setOn(); };
+const layout = () => { pos = active; placeAt(active); setOn(); if (typeof markIdx === 'number') markIdx = active * 4; };
 /* feedback on each step: haptic tick where the browser allows it, and a very soft click */
 let actx = null;
 const hapt = (() => { const l = document.createElement('label'); l.setAttribute('aria-hidden', 'true'); l.style.cssText = 'position:fixed;left:-99px;top:0;width:1px;height:1px;overflow:hidden;opacity:0';
   l.innerHTML = '<input type="checkbox" switch tabindex="-1">'; l.addEventListener('click', e => e.stopPropagation()); document.body.appendChild(l); return l; })();
 const tick = () => {
-  if (navigator.vibrate) navigator.vibrate(8); else { try { hapt.click(); } catch (e) {} }
+  if (navigator.vibrate) navigator.vibrate([0, 14]); else { try { hapt.click(); } catch (e) {} }
   try {
     if (!actx) return; const t = actx.currentTime;
     /* premium detent: a soft rounded tock with a whisper of click on top and a short airy tail */
@@ -587,6 +587,25 @@ const tick = () => {
     o2.connect(g3).connect(bus); o2.start(t); o2.stop(t + .03);
   } catch (e) {}
 };
+/* clock-wheel detent: a tiny dry tick for every small mark that rolls past */
+let lastMinor = 0;
+const minorTick = () => {
+  const now = performance.now(); if (now - lastMinor < 28) return; lastMinor = now;
+  if (navigator.vibrate) navigator.vibrate(3);
+  try {
+    if (!actx) return; const t = actx.currentTime;
+    if (!actx._mb) { const n = actx.sampleRate * .004 | 0, buf = actx.createBuffer(1, n, actx.sampleRate), d = buf.getChannelData(0); for (let k = 0; k < n; k++) d[k] = (Math.random() * 2 - 1) * Math.pow(1 - k / n, 8); actx._mb = buf; }
+    const src = actx.createBufferSource(); src.buffer = actx._mb;
+    const bp = actx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 3300; bp.Q.value = 2.2;
+    const g = actx.createGain(); g.gain.value = .16;
+    src.connect(bp).connect(g).connect(actx.destination); src.start(t);
+    const o = actx.createOscillator(), g2 = actx.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(2300, t);
+    g2.gain.setValueAtTime(.0001, t); g2.gain.exponentialRampToValueAtTime(.025, t + .0008); g2.gain.exponentialRampToValueAtTime(.0001, t + .007);
+    o.connect(g2).connect(actx.destination); o.start(t); o.stop(t + .01);
+  } catch (e) {}
+};
+let markIdx = 0;
+const marks = p => { const m = Math.floor(p * 4 + .5); if (m !== markIdx) { markIdx = m; minorTick(); } };
 const wake = () => { try { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch (e) {} };
 ['pointerdown', 'touchstart', 'keydown', 'wheel'].forEach(ev => addEventListener(ev, wake, { passive: true }));
 const go = i => {
@@ -612,13 +631,14 @@ const scrubTo = (r, mode) => {
   raw = r; const n = NMAX();
   const p = r < 0 ? -rubber(-r) : r > n ? n + rubber(r - n) : r;
   document.body.classList.toggle('scrub', mode === 'direct'); document.body.classList.toggle('scrubw', mode === 'wheel');
-  pos = p; placeAt(p);
+  pos = p; placeAt(p); marks(p);
   const k = Math.max(0, Math.min(n, Math.round(p)));
   if (k !== active) { active = k; setOn(); tick(); depth(); }
 };
 const settle = target => {
   document.body.classList.remove('scrub', 'scrubw');
   const k = Math.max(0, Math.min(NMAX(), Math.round(target)));
+  { const from = markIdx, to = k * 4, n = Math.abs(to - from); for (let j = 1; j <= n; j++) setTimeout(() => { markIdx = from + Math.sign(to - from) * j; if (j < n) minorTick(); }, j * 55); }
   if (k !== active) { active = k; tick(); depth(); }
   layout();
 };
