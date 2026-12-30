@@ -593,13 +593,31 @@ layout();
 /* scroll, swipe and arrow keys move through the folders */
 let lock = 0;
 const step = dir => { const now = Date.now(); if (cur || now < lock) return; lock = now + 650; go(active + dir); };
-let wAcc = 0, wIdle = 0, wDone = false;
+/* wheel / trackpad: continuous. Scroll distance turns the dial and nudges the stack live;
+   every WSTEP of travel moves one folder, as long as you keep scrolling. Works anywhere but the header. */
+let wAcc = 0, wIdle = 0, wLast = 0;
+const WSTEP = 110;
+const wFeel = () => {
+  const lim = (wAcc > 0 && active === files.length - 1) || (wAcc < 0 && active === 0) ? .25 : 1;
+  const f = Math.max(-1, Math.min(1, wAcc / WSTEP)) * lim;
+  stackEl.style.transition = 'translate .18s ease-out'; stackEl.style.translate = '0 ' + (-f * 26).toFixed(1) + 'px';
+  setDial(f * DSTEP);
+};
 addEventListener('wheel', e => {
-  if (cur) return; e.preventDefault();
-  clearTimeout(wIdle); wIdle = setTimeout(() => { wAcc = 0; wDone = false; }, 180);
-  if (wDone) return;
-  wAcc += e.deltaY;
-  if (Math.abs(wAcc) > 40) { wDone = true; lock = 0; step(wAcc > 0 ? 1 : -1); }
+  if (cur) return;
+  if (e.target.closest && e.target.closest('.top')) return;
+  e.preventDefault();
+  let dy = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? innerHeight : 1);
+  if (Math.abs(dy) < Math.abs(e.deltaX)) dy = e.deltaX;
+  wAcc += Math.max(-WSTEP, Math.min(WSTEP, dy));
+  const now = performance.now();
+  if (Math.abs(wAcc) >= WSTEP && now - wLast > 240) {
+    const dir = wAcc > 0 ? 1 : -1;
+    if ((dir > 0 && active < files.length - 1) || (dir < 0 && active > 0)) { wLast = now; wAcc -= dir * WSTEP; lock = 0; go(active + dir); }
+    else wAcc = dir * WSTEP;
+  }
+  wFeel();
+  clearTimeout(wIdle); wIdle = setTimeout(() => { wAcc = 0; stackEl.style.transition = ''; stackEl.style.translate = ''; setDial(0); }, 140);
 }, { passive: false });
 let ty0 = null, tDone = false;
 const stackEl = $('stack');
@@ -656,7 +674,7 @@ if (!still) {
     raf = (Math.abs(tx - cx) + Math.abs(ty - cy) > .002) ? requestAnimationFrame(paint) : 0;
   };
   const kick = () => { if (!raf) raf = requestAnimationFrame(paint); };
-  addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || cur) return; tx = e.clientX / innerWidth - .5; ty = e.clientY / innerHeight - .5; kick(); });
+  
   const onTilt = e => {
     if (cur || e.gamma == null) return;
     if (!base) base = { b: e.beta, g: e.gamma };
